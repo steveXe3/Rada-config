@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>80G雷达液位计智能参数配置软件 V2.2</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-slate-100 p-4 md:p-8 font-sans">
+
+<div id="app" class="max-w-5xl mx-auto bg-white p-6 rounded-2xl shadow-xl border border-slate-200">
+    <div class="flex items-center justify-between border-b pb-4 mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                📡 80G雷达液位计智能参数配置软件
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">严格遵循《80G雷达应用与调试指南》高低位与量程算法</p>
+        </div>
+        <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-sm">V2.2 精准版</span>
+    </div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-5 space-y-5">
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <h3 class="text-sm font-bold text-blue-700 uppercase tracking-wider mb-3">1. 现场物理尺寸</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">储罐实际直壁高度 (米)</label>
+                        <input type="number" v-model.number="tankHeight" class="w-full p-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">接管高度 / 立管长度 (米)</label>
+                        <input type="number" v-model.number="flangeHeight" class="w-full p-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <h3 class="text-sm font-bold text-blue-700 uppercase tracking-wider mb-3">2. 工况与进料特征</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">应用类型 (介质形态)</label>
+                        <select v-model="appType" class="w-full p-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                            <option value="liquid">液体应用 (如水、油品、溶液等)</option>
+                            <option value="solid">固体应用 (如煤仓、粉料、颗粒等)</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">进出料速率设定</label>
+                        <select v-model="feedSpeed" class="w-full p-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                            <option value="slow">慢速进出料（要求测量极平稳）</option>
+                            <option value="normal">中等速度（常规绝大多数工况）</option>
+                            <option value="fast">快速进出料（需要雷达快速响应）</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200">
+                        <label class="block text-xs font-medium text-slate-600 mb-2">特殊工况辅助勾选</label>
+                        <div class="space-y-2">
+                            <label v-if="appType === 'liquid'" class="flex items-center text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" v-model="hasAgitator" class="w-4 h-4 text-blue-600 border-slate-300 rounded-sm mr-2">
+                                罐内带搅拌器 / 液面起伏波澜
+                            </label>
+                            <label class="flex items-center text-xs text-slate-700 cursor-pointer">
+                                <input type="checkbox" v-model="isConeBottom" class="w-4 h-4 text-blue-600 border-slate-300 rounded-sm mr-2">
+                                储罐底部为锥形底 (需削底处理)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-slate-900 text-slate-100 p-6 rounded-2xl space-y-5 shadow-inner">
+            <div class="border-b border-slate-700 pb-2">
+                <h3 class="text-base font-bold text-emerald-400 flex items-center gap-1">
+                    📋 雷达仪表菜单直接对应参数
+                </h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">请对照雷达屏幕按 ENT 键进入相应菜单写入：</p>
+            </div>
+
+            <div>
+                <span class="text-xs font-semibold text-slate-400 block mb-2">【传感器设置】核心菜单项</span>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-[11px] text-slate-400 block">低位调整 (零点距离)</span>
+                        <span class="text-lg font-black text-emerald-400">{{ lowAdjust }} 米</span>
+                        <span class="text-[10px] text-slate-500 block mt-1">算法：直壁高 + 接管高</span>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-[11px] text-slate-400 block">高位调整 (最高物位)</span>
+                        <span class="text-lg font-black text-emerald-400">{{ highAdjust }} 米</span>
+                        <span class="text-[10px] text-slate-500 block mt-1">算法：等于直壁高度</span>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-[11px] text-slate-400 block">盲区设定 (立管高度)</span>
+                        <span class="text-lg font-black text-amber-400">{{ blindZone }} 米</span>
+                        <span class="text-[10px] text-slate-500 block mt-1">算法：等于接管长度</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <span class="text-xs font-semibold text-slate-400 block mb-2">【基本设置】与阻尼菜单项</span>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-[11px] text-slate-400 block">量程设定 (仪表全量程)</span>
+                        <span class="text-lg font-bold text-cyan-400">{{ rangeSetting }} 米</span>
+                        <span class="text-[10px] text-slate-500 block mt-1">规范：比实际低位高1米</span>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-[11px] text-slate-400 block">容器类型</span>
+                        <span class="text-lg font-bold text-white">{{ containerType }}</span>
+                        <span class="text-[10px] text-slate-500 block mt-1">自动匹配过滤算法</span>
+                    </div>
+                    <div class="bg-slate-800 p-3 rounded-lg border border-slate-700">
+                        <span class="text-[11px] text-slate-400 block">实际对应阻尼时间</span>
+                        <span class="text-lg font-bold text-white">{{ dampingSeconds }} 秒</span>
+                        <span class="text-[10px] text-slate-500 block mt-1">菜单内置默认秒数</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/80 p-4 rounded-xl border border-blue-900/50 space-y-2 text-xs leading-relaxed">
+                <span class="font-bold text-blue-400 block">💡 80G雷达核心参数换算说明（对照PPT）：</span>
+                <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                    <li>根据文档规范，由于**盲区设定等于接管长度（{{ blindZone }}m）**，雷达无法测量接管内部的反射。</li>
+                    <li>物料最高只能到达接管底部，因此**高位调整**（法兰面到物料最高点的距离）正好**等于接管长度（{{ flangeHeight }}m）**，此时物位输出为 100%（满仓值等于直壁高度：{{ tankHeight }}m）。</li>
+                    <li>**量程设定**已依据文档第23页实例自动加增1米冗余（现为 **{{ rangeSetting }}m**），确保雷达不接受瞬间跨度太大的跳变，并防止探底时丢波。</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+        setup() {
+            // 基础物理参数响应式变量
+            const tankHeight = ref(8);     // 默认罐体直壁高8米
+            const flangeHeight = ref(0.3); // 默认接管/立管长度0.3米
+            const appType = ref("liquid"); // 默认液体
+            const feedSpeed = ref("normal");// 默认中等速度
+            
+            // 辅助勾选
+            const hasAgitator = ref(false);
+            const isConeBottom = ref(false);
+
+            // 1. 低位调整（零点）：从法兰面到底部的总距离
+            const lowAdjust = computed(() => {
+                return (tankHeight.value + flangeHeight.value).toFixed(3);
+            });
+
+            // 2. 盲区设定：根据PPT规范“盲区一般设置为立管高度”
+            const blindZone = computed(() => {
+                return (flangeHeight.value).toFixed(3);
+            });
+
+            // 3. 高位调整：高位是指法兰面到物料最高点的距离。
+            // 当最高料位恰好在接管底部时，高位调整的距离正好就是接管自身的长度。
+            const highAdjust = computed(() => {
+                return (flangeHeight.value).toFixed(3);
+            });
+
+            // 4. 量程设定：根据文档第23页煤仓案例规范，量程要比实际低位调整（罐高）高1m
+            const rangeSetting = computed(() => {
+                return (tankHeight.value + flangeHeight.value + 1.0).toFixed(3);
+            });
+
+            // 5. 基于文档菜单映射“容器类型”
+            const containerType = computed(() => {
+                if (appType.value === 'liquid' && hasAgitator.value) {
+                    return "搅拌器";
+                }
+                if (appType.value === 'solid' && feedSpeed.value === 'fast') {
+                    return "快速入料";
+                }
+                if (feedSpeed.value === 'slow') return "大容积仓";
+                if (feedSpeed.value === 'normal') return "中等容积仓";
+                return "细高仓"; 
+            });
+
+            // 6. 对应的阻尼隐藏秒数
+            const dampingSeconds = computed(() => {
+                switch(containerType.value) {
+                    case "大容积仓": return 10;
+                    case "中等容积仓": return 5;
+                    case "细高仓": return 3;
+                    case "快速入料": return 2;
+                    case "搅拌器": return 8;
+                    default: return 5;
+                }
+            });
+
+            return {
+                tankHeight,
+                flangeHeight,
+                appType,
+                feedSpeed,
+                hasAgitator,
+                isConeBottom,
+                lowAdjust,
+                highAdjust,
+                rangeSetting,
+                containerType,
+                dampingSeconds,
+                blindZone
+            }
+        }
+    }).mount('#app')
+</script>
+
+</body>
+</html>
